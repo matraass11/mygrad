@@ -28,6 +28,7 @@ using mygrad::Layer;
 using mygrad::Model;
 using mygrad::Tensor;
 using mygrad::TensorDims;
+using mygrad::dtype;
 
 // dtype is double, so eps is ~2.2e-16 and a central difference is at its best
 // around 6e-6 with an error floor near 1e-10 — orders below the tolerance.

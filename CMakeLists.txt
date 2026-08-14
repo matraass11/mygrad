@@ -26,6 +26,14 @@ target_include_directories(mygrad PUBLIC
     $<INSTALL_INTERFACE:include>
 )
 
+# Build the library at float instead of double. Benchmark-only: the gradient
+# suite's tolerances assume double (ticket 003), and serialization writes raw
+# dtype bytes with no type tag, so no .model file loads in this configuration.
+option(MYGRAD_SINGLE_PRECISION "build the library with float instead of double" OFF)
+if(MYGRAD_SINGLE_PRECISION)
+    target_compile_definitions(mygrad PUBLIC MYGRAD_SINGLE_PRECISION)
+endif()
+
 # Tests are opt-in. Catch2 is a test-only dependency and is not fetched unless
 # this is on, so consuming mygrad through add_subdirectory (as both examples do)
 # stays free of it and libmygrad.a keeps linking against nothing extra.
