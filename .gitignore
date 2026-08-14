@@ -11,3 +11,4 @@ main
 test*
 !tests/
 build*
+benchmarks/results.md

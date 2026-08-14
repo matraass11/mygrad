@@ -73,9 +73,10 @@ jobs:
           cmake -S examples/cats -B examples/cats/build -DCMAKE_BUILD_TYPE=${{ matrix.buildType }}
           cmake --build examples/cats/build --parallel 4
 
-      # TODO(ticket 011): once benchmarks/ exists, add a compile-only step here
-      #   cmake -S . -B build-bench -DCMAKE_BUILD_TYPE=Release -DMYGRAD_BUILD_BENCHMARKS=ON
-      #   cmake --build build-bench --parallel 4
-      # Build it, never time it: shared runners are noisy and thermally
-      # throttled, so CI must not publish timings -- but a benchmark nobody
-      # compiles rots within a month.
+      # Build the benchmark harness, never time it: shared runners are noisy
+      # and thermally throttled, so CI must not publish timings -- but a
+      # benchmark nobody compiles rots within a month.
+      - name: build the benchmark harness
+        run: |
+          cmake -S . -B build-bench -DCMAKE_BUILD_TYPE=Release -DMYGRAD_BUILD_BENCHMARKS=ON
+          cmake --build build-bench --parallel 4

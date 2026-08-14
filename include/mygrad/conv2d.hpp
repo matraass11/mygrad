@@ -17,6 +17,11 @@ struct Conv2d : Layer {
     void forward( Tensor& inputTensor ) override;
     void backward() override;
 
+    // Benchmark-only: the pre-im2col direct convolution, reinstated verbatim
+    // from `da02e64^` so the harness can time it against `forward` (ticket 011).
+    // `forward()` never calls this.
+    void forwardNaive( Tensor& inputTensor );
+
     std::vector<Tensor*> parameterTensors() override { return { &kernels, &biases }; }
     std::vector<Tensor*> nonParameterTensors() override { return { &outputTensor }; }
 
@@ -28,8 +33,9 @@ private:
     void im2col( const Tensor& inputTensor );
     void movePatchToMatrixForm( size_t picture, int leftUpperRow, int leftUpperCol, Tensor& matrixFormTensor, size_t rowInMatrixForm );
     
-    constexpr size_t convolvedSize( size_t size ) noexcept { return (size + 2*paddingSize - kernelSize)/stride + 1; } 
+    constexpr size_t convolvedSize( size_t size ) noexcept { return (size + 2*paddingSize - kernelSize)/stride + 1; }
     void convolveBackward(size_t pictureIndex, size_t filterIndex, int inputRow, int inputCol, dtype gradPassedDown);
+    dtype convolve(size_t pictureIndex, size_t outChannel, int inputRow, int inputCol) const;
 
     inline void manageDimensions( const Tensor& inputTensor ) override;
 };

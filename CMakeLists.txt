@@ -43,3 +43,12 @@ if(MYGRAD_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
 endif()
+
+# Benchmark harness (ticket 011). Off by default: it is a dev tool, not part of
+# the library, and consumers via add_subdirectory must not pay for it. CI builds
+# it but never times it.
+option(MYGRAD_BUILD_BENCHMARKS "build the benchmark harness" OFF)
+
+if(MYGRAD_BUILD_BENCHMARKS)
+    add_subdirectory(benchmarks)
+endif()

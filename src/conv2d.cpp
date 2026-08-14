@@ -192,6 +192,73 @@ void Conv2d::backward() {
 }
 
 
+// Benchmark-only naive convolution (ticket 011), reinstated verbatim from
+// `da02e64^`. `convolve` is the per-output dot product; `forwardNaive` threads
+// it over pictures exactly like `forward` does over the im2col matrix, so the
+// two are apples-to-apples. `forward()` never calls these.
+dtype Conv2d::convolve(size_t pictureIndex, size_t outChannel, int inputRow, int inputCol) const {
+    dtype sum = biases.data[outChannel];
+
+    Tensor& input = *currentInputTensor;
+    const size_t almostInpLoc = pictureIndex * input.strides[0] + inputRow * input.strides[2] + inputCol * input.strides[3];
+
+    for (size_t inputChannel = 0; inputChannel < inChannels; inputChannel++) {
+        const size_t leftUpperCornerInpLoc = almostInpLoc + inputChannel * input.strides[1];
+        for (size_t kernelRow = 0; kernelRow < kernelSize; kernelRow++) {
+            for (size_t kernelCol = 0; kernelCol < kernelSize; kernelCol++) {
+
+                if (inputRow + kernelRow < 0 or inputCol + kernelCol < 0 or
+                    inputRow + kernelRow >= input.dimensions[2] or
+                    inputCol + kernelCol >= input.dimensions[3]) {
+                    continue;
+                }
+
+                const size_t inpLoc = leftUpperCornerInpLoc + kernelRow * input.strides[2] + kernelCol;
+                const size_t kernelLoc = outChannel * kernels.strides[0] + inputChannel * kernels.strides[1] +
+                                         kernelRow  * kernels.strides[2] + kernelCol;
+
+                sum += input.data[inpLoc] * kernels.data[kernelLoc];
+            }
+        }
+    }
+
+    return sum;
+}
+
+
+void Conv2d::forwardNaive(Tensor& inputTensor) {
+    manageDimensions( inputTensor );
+    setInputTensorPointer( &inputTensor );
+
+    const size_t threads_n = ThreadPool::size();
+    const size_t chunkSize = std::ceil( (double) inputTensor.dimensions[0] / threads_n);
+
+    for (size_t t=0; t < threads_n; t++) {
+        size_t startPicture = chunkSize * t, endPicture = std::min(startPicture+chunkSize, outputTensor.dimensions[0]);
+        if (startPicture == endPicture) break;
+        ThreadPool::push([this, &inputTensor, startPicture, endPicture] {
+
+            size_t locInOutput = startPicture * outputTensor.strides[0];
+
+            for (size_t picture = startPicture; picture < endPicture; picture++) {
+                for (size_t channelOut = 0; channelOut < outChannels; channelOut++) {
+                    for (int row = -static_cast<int>(paddingSize) ; row < static_cast<int>(inputTensor.dimensions[2] + paddingSize - kernelSize + 1); row += stride) {
+
+                        for (int column = - static_cast<int>(paddingSize); column < static_cast<int>(inputTensor.dimensions[3] + paddingSize - kernelSize + 1); column += stride) {
+
+                            outputTensor.data[locInOutput] = convolve(picture, channelOut, row, column);
+                            locInOutput++;
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    ThreadPool::waitUntilDone();
+}
+
+
 void Conv2d::manageDimensions( const Tensor& inputTensor ) {
     if (inputTensor.dimensions.size() != 4) throw std::runtime_error("input tensor dimensionality must be four for Conv2d");
 
