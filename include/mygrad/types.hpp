@@ -1,3 +1,7 @@
 #pragma once
 
-#define dtype double
+namespace mygrad {
+
+using dtype = double;
+
+} // namespace mygrad
