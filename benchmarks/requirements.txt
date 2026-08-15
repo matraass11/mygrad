@@ -1,0 +1,4 @@
+# Benchmark-only dependency (ticket 012) — NOT a runtime dependency of the
+# library. Used only by pytorch_baseline.py to produce the PyTorch rows of the
+# comparison table; nothing in libmygrad.a or the examples needs Python.
+torch==2.11.0

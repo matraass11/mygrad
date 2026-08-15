@@ -11,4 +11,4 @@ main
 test*
 !tests/
 build*
-benchmarks/results.md
+__pycache__/
