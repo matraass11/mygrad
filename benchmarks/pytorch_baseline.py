@@ -3,7 +3,7 @@
 
 Mirrors the mygrad MLP benchmark in benchmarks/bench.cpp (runMlp): the mnist
 model 784 -> 100 -> ReLU -> 100 -> ReLU -> 10, Adam at lr=0.001 with mygrad's
-epsilon (e^-8, not PyTorch's 1e-8), CrossEntropyLoss, batch 64, synthetic
+epsilon 1e-8, CrossEntropyLoss, batch 64, synthetic
 N(0,1) inputs, Kaiming-normal init. Method (ticket 004): 3 warm-ups discarded,
 20 timed, median with a min-max range.
 
@@ -78,7 +78,7 @@ def bench(dtype, dtype_name):
 
     model = build_model(dtype)
     loss = torch.nn.CrossEntropyLoss()
-    optim = torch.optim.Adam(model.parameters(), lr=0.001, eps=math.exp(-8))
+    optim = torch.optim.Adam(model.parameters(), lr=0.001, eps=1e-8)
 
     def forward_only():
         with torch.no_grad():

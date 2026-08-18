@@ -59,7 +59,7 @@ jobs:
 
       # The published checkpoint sat broken in the repo for months because
       # nothing ever asserted the accuracy -- `test` printed 9.4% and no one
-      # was reading. Assert it: 96.01% is the retrained figure, and anything
+      # was reading. Assert it: 96.34% is the retrained figure, and anything
       # under 90% means the asset or the loader has rotted again.
       - name: mnist test
         working-directory: examples/mnist/build
