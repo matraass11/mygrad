@@ -3,6 +3,7 @@
 #include <random>
 #include <algorithm>
 #include <exception>
+#include <stdexcept>
 #include <cmath>
 
 #include "mygrad/helper.hpp"
@@ -58,6 +59,9 @@ Tensor retrieveBatchFromLabels(const Tensor& labelsTensor, const std::vector<siz
 
 Tensor standartize(const Tensor& tensor) {
     dtype mean = tensor.mean(), std = tensor.std();
+    if (std == 0) { // every element identical: the division would hand back a tensor of NaNs
+        throw std::runtime_error("standartize called on a tensor with zero standard deviation");
+    }
 
     Tensor standartizedTensor = Tensor::zeros( tensor.dimensions );
     for (size_t i = 0; i < tensor.length; i++ ) {

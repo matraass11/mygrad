@@ -2,7 +2,7 @@
 #include <iostream>
 #include <format>
 #include <cmath>
-#include <climits>
+#include <limits>
 #include <algorithm>
 #include <stdexcept>
 #include "mygrad/tensor.hpp"
@@ -31,12 +31,12 @@ Tensor::Tensor( const std::vector<dtype>& dataVector,
     Tensor(dimensions) 
 
     {
-        std::copy(dataVector.begin(), dataVector.end(), data.get());
-
-        if (dataVector.size() != length) {
+        if (dataVector.size() != length) { // before the copy: a longer vector would write past data
             std::cerr << dataVector.size() << " != " << length << "\n";
             throw std::runtime_error("tensor initialized with vector of wrong size"); 
         }
+
+        std::copy(dataVector.begin(), dataVector.end(), data.get());
     }
 
 Tensor Tensor::zeros( const TensorDims& dimensions ) {
@@ -74,7 +74,7 @@ dtype& Tensor::at(const TensorIndices& indices) {
     const size_t loc = indicesToLocationIn1dArray(indices);
 
     #ifndef NDEBUG
-    if (loc > length){
+    if (loc >= length){
         throw std::runtime_error("indices to be converted to location in 1d are out of bound");
     }
     #endif
@@ -92,7 +92,7 @@ dtype Tensor::at(const TensorIndices& indices) const {
     const size_t loc = indicesToLocationIn1dArray(indices);
 
     #ifndef NDEBUG
-    if (loc > length){
+    if (loc >= length){
         throw std::runtime_error("indices to be converted to location in 1d are out of bound");
     }
     #endif
@@ -110,7 +110,7 @@ dtype& Tensor::gradAt(const TensorIndices& indices) {
     const size_t loc = indicesToLocationIn1dArray(indices);
 
     #ifndef NDEBUG
-    if (loc > length){
+    if (loc >= length){
         throw std::runtime_error("indices to be converted to location in 1d are out of bound");
     }
     #endif
@@ -128,12 +128,19 @@ dtype Tensor::gradAt(const TensorIndices& indices) const {
     const size_t loc = indicesToLocationIn1dArray(indices);
 
     #ifndef NDEBUG
-    if (loc > length){
+    if (loc >= length){
         throw std::runtime_error("indices to be converted to location in 1d are out of bound");
     }
     #endif
 
     return grads[loc];
+}
+
+bool Tensor::operator==(const Tensor& other) const {
+    if (dimensions != other.dimensions) {
+        return false;
+    }
+    return std::equal(data.get(), data.get() + length, other.data.get());
 }
 
 size_t Tensor::lengthFromDimensions(const TensorDims& dimensions) {
@@ -294,11 +301,11 @@ Tensor Tensor::max(int dim) const {
 
     TensorDims dimsOfMaxTensor = dimensions;
     dimsOfMaxTensor[dim] = 1;
-    Tensor maxTensor( std::vector<dtype>(lengthFromDimensions(dimsOfMaxTensor), INT_MIN), dimsOfMaxTensor );
+    Tensor maxTensor( std::vector<dtype>(lengthFromDimensions(dimsOfMaxTensor), std::numeric_limits<dtype>::lowest()), dimsOfMaxTensor );
 
     size_t offsetBetweenElementsOfThisDim = strides[dim];
     size_t totalSizeOfThisDim = dimensions[dim] * offsetBetweenElementsOfThisDim;
-    int locInMax;
+    size_t locInMax;
     for (size_t i = 0; i < length; i++) {
         locInMax = i % offsetBetweenElementsOfThisDim + (i / totalSizeOfThisDim) * offsetBetweenElementsOfThisDim;
         if (this->data[i] > maxTensor.data[locInMax]) {
@@ -321,7 +328,7 @@ Tensor Tensor::sum(int dim) const {
 
     size_t offsetBetweenElementsOfThisDim = strides[dim];
     size_t totalSizeOfThisDim = dimensions[dim] * offsetBetweenElementsOfThisDim;
-    int locInSum;
+    size_t locInSum;
     for (size_t i = 0; i < length; i++) {
         locInSum = i % offsetBetweenElementsOfThisDim + (i / totalSizeOfThisDim) * offsetBetweenElementsOfThisDim;
         sumTensor.data[locInSum] += this->data[i];
@@ -338,16 +345,20 @@ Tensor Tensor::argmax(int dim) const {
 
     TensorDims dimsOfArgmaxTensor = dimensions;
     dimsOfArgmaxTensor[dim] = 1;
-    Tensor argmaxTensor( std::vector<dtype>(length/dimensions[dim], INT_MIN), dimsOfArgmaxTensor );
+    Tensor argmaxTensor( zeros(dimsOfArgmaxTensor) );
+
+    // the running maxima are kept beside the indices rather than read back out of
+    // them: the old code stored the sentinel in argmaxTensor and then converted it
+    // to a size_t index, which is undefined for a negative dtype.
+    std::vector<dtype> runningMaxima( argmaxTensor.length, std::numeric_limits<dtype>::lowest() );
 
     size_t offsetBetweenElementsOfThisDim = strides[dim];
     size_t totalSizeOfThisDim = dimensions[dim] * offsetBetweenElementsOfThisDim;
     size_t locInArgmax;
     for (size_t i = 0; i < length; i++) {
         locInArgmax = i % offsetBetweenElementsOfThisDim + (i / totalSizeOfThisDim) * offsetBetweenElementsOfThisDim;
-        TensorDims currentMaxIndices = locationIn1dArrayToIndices(i);
-        currentMaxIndices[dim] = argmaxTensor.data[locInArgmax];
-        if (argmaxTensor.data[locInArgmax] == INT_MIN or this->data[i] > this->at(currentMaxIndices)) {
+        if (this->data[i] > runningMaxima[locInArgmax]) {
+            runningMaxima[locInArgmax] = this->data[i];
             argmaxTensor.data[locInArgmax] = locationIn1dArrayToIndices(i)[dim];
         }
     }
@@ -364,6 +375,10 @@ dtype Tensor::mean() const {
 }
 
 dtype Tensor::std() const {
+    if (length < 2) { // sample standard deviation divides by length - 1
+        throw std::runtime_error("standard deviation of a tensor with fewer than two elements");
+    }
+
     dtype sumOfSquareDifferences = 0;
     dtype mean = this->mean();
     for (size_t i = 0; i < length; i++) {

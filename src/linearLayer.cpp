@@ -34,10 +34,15 @@ void LinearLayer::forward( Tensor& inputTensor ) {
         ThreadPool::push(
             [this, startRow, endRow] {
                 for (size_t inputRow=startRow; inputRow < endRow; inputRow++) {
+                    // the end of the row is computed by arithmetic, not by at(): indexing
+                    // one past the last column is out of bounds and the debug check rejects it
+                    const size_t inFeatures = currentInputTensor->dimensions[1];
+                    const dtype* const rowStart = &currentInputTensor->at({inputRow, 0});
+
                     for (size_t weightRow=0; weightRow < outputTensor.dimensions[1]; weightRow++) {
                         outputTensor.at({inputRow, weightRow}) = std::transform_reduce( 
-                            &currentInputTensor->at({inputRow, 0}), 
-                            &currentInputTensor->at({inputRow, currentInputTensor->dimensions[1]}),
+                            rowStart,
+                            rowStart + inFeatures,
                             &weights.at({weightRow, 0}),
                             biases.at({0, weightRow})
                         ); // dot product

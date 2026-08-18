@@ -30,7 +30,10 @@ struct Tensor {
 
     Tensor(Tensor&&) = default;                // allow move
     Tensor& operator=(Tensor&&) = default;     // allow move
-    bool operator==(const Tensor&) const = default;
+    // shape and element data only. grads are training state, not identity, and
+    // the defaulted version compared the two unique_ptr members — so two tensors
+    // holding the same numbers came out unequal.
+    bool operator==(const Tensor& other) const;
 
 private:
     Tensor( const TensorDims& dimensions );
