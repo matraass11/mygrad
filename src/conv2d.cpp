@@ -9,8 +9,8 @@ Conv2d::Conv2d( size_t inChannels, size_t outChannels, size_t kernelSize, size_t
         kernels( KaimingWeightsVector(kernelSize*kernelSize*inChannels, outChannels),
                  { outChannels, inChannels, kernelSize, kernelSize } ),
         biases( std::vector<dtype>(outChannels, 0), {outChannels} ),
-        matrixFormInput(Tensor::zeros({1})),
-        kernelMutexes(outChannels) {}
+        kernelMutexes(outChannels),
+        matrixFormInput(Tensor::zeros({1})) {}
 
 
 void Conv2d::print() {
@@ -60,25 +60,31 @@ void Conv2d::forward( Tensor& inputTensor ) {
 }
 
 
-void Conv2d::movePatchToMatrixForm( size_t picture, int leftUpperRow, int leftUpperCol, Tensor& matrixFormInput, size_t rowInMatrixForm ) {
+void Conv2d::movePatchToMatrixForm( size_t picture, int leftUpperRow, int leftUpperCol, Tensor& matrixFormTensor, size_t rowInMatrixForm ) {
 
     // ASSUMES MATRIXFORMTENSOR IS FILLED WITH ZEROS
 
     const Tensor& inputTensor = *currentInputTensor;
     const size_t inpLoc = picture * inputTensor.strides[0] + leftUpperRow * inputTensor.strides[2] + leftUpperCol;
 
-    size_t matrixFormLoc = rowInMatrixForm * matrixFormInput.strides[0];
+    size_t matrixFormLoc = rowInMatrixForm * matrixFormTensor.strides[0];
 
     for (size_t inputChannel = 0; inputChannel < inChannels; inputChannel++) {
         size_t inpLocAtChannel = inpLoc + inputChannel * inputTensor.strides[1];
         for (size_t patchRow = 0; patchRow < kernelSize; patchRow++) {
             for (size_t patchCol = 0; patchCol < kernelSize; patchCol++) {
 
-                if (! (leftUpperRow + patchRow < 0 or leftUpperCol + patchCol < 0 or 
-                    leftUpperRow + patchRow >= inputTensor.dimensions[2] or
-                    leftUpperCol + patchCol >= inputTensor.dimensions[3])) {
+                // leftUpper* are signed because a padded patch starts outside the
+                // image; the additions are kept in int so the < 0 half of the bounds
+                // check survives instead of wrapping into the >= half
+                const int patchInputRow = leftUpperRow + static_cast<int>(patchRow);
+                const int patchInputCol = leftUpperCol + static_cast<int>(patchCol);
 
-                        matrixFormInput.data[matrixFormLoc] = inputTensor.data[inpLocAtChannel + patchRow * inputTensor.strides[2] + patchCol];
+                if (patchInputRow >= 0 and patchInputCol >= 0 and
+                    patchInputRow < static_cast<int>(inputTensor.dimensions[2]) and
+                    patchInputCol < static_cast<int>(inputTensor.dimensions[3])) {
+
+                        matrixFormTensor.data[matrixFormLoc] = inputTensor.data[inpLocAtChannel + patchRow * inputTensor.strides[2] + patchCol];
                 }
                 matrixFormLoc++;
             }
@@ -137,9 +143,12 @@ void Conv2d::convolveBackward(size_t pictureIndex, size_t outChannel, int inputR
         for (size_t kernelRow = 0; kernelRow < kernelSize; kernelRow++) {
             for (size_t kernelCol = 0; kernelCol < kernelSize; kernelCol++) {
 
-                if (inputRow + kernelRow < 0 or inputCol + kernelCol < 0 or 
-                    inputRow + kernelRow >= currentInputTensor->dimensions[2] or
-                    inputCol + kernelCol >= currentInputTensor->dimensions[3]) {
+                const int patchInputRow = inputRow + static_cast<int>(kernelRow);
+                const int patchInputCol = inputCol + static_cast<int>(kernelCol);
+
+                if (patchInputRow < 0 or patchInputCol < 0 or
+                    patchInputRow >= static_cast<int>(input.dimensions[2]) or
+                    patchInputCol >= static_cast<int>(input.dimensions[3])) {
                     continue;
                 }
 
@@ -207,9 +216,12 @@ dtype Conv2d::convolve(size_t pictureIndex, size_t outChannel, int inputRow, int
         for (size_t kernelRow = 0; kernelRow < kernelSize; kernelRow++) {
             for (size_t kernelCol = 0; kernelCol < kernelSize; kernelCol++) {
 
-                if (inputRow + kernelRow < 0 or inputCol + kernelCol < 0 or
-                    inputRow + kernelRow >= input.dimensions[2] or
-                    inputCol + kernelCol >= input.dimensions[3]) {
+                const int patchInputRow = inputRow + static_cast<int>(kernelRow);
+                const int patchInputCol = inputCol + static_cast<int>(kernelCol);
+
+                if (patchInputRow < 0 or patchInputCol < 0 or
+                    patchInputRow >= static_cast<int>(input.dimensions[2]) or
+                    patchInputCol >= static_cast<int>(input.dimensions[3])) {
                     continue;
                 }
 

@@ -74,7 +74,7 @@ static void trainForOneEpoch (
 
     const size_t trainSize = data.dimensions[0];
     const std::vector<size_t> indices = shuffledIndices(trainSize);
-    for (int batch = 0; batch < trainSize / batchSize; batch++) {
+    for (size_t batch = 0; batch < trainSize / batchSize; batch++) {
         const std::vector<size_t> batchIndices = slicedIndices(indices, batch*batchSize, batchSize);
         Tensor batchInputs = retrieveBatchFromData(data, batchIndices);
 
@@ -85,7 +85,7 @@ static void trainForOneEpoch (
         dtype msePartOfLoss = mse(outputs, batchInputs), kldivPartOfLoss = kldiv(latentDistributions, std::min(1.0, epoch / 20.0));
 
         if (batch % 3 == 0) {
-            printf("%s%u%s%.4f%s%.4f%s%.4f%s\n", "batch - ", batch, ", loss - ",
+            printf("%s%zu%s%.4f%s%.4f%s%.4f%s\n", "batch - ", batch, ", loss - ",
                 msePartOfLoss + kldivPartOfLoss, ", (mse - ", msePartOfLoss, ", kldiv - ", kldivPartOfLoss, ")");
         }
 
@@ -108,7 +108,7 @@ static std::pair<dtype, dtype> validateModel (
     const std::vector<size_t> indices = shuffledIndices(evalSize);
     
     dtype msePartOfLoss = 0, kldivPartOfLoss = 0;
-    for (int batch = 0; batch < evalSize / batchSize; batch++) {
+    for (size_t batch = 0; batch < evalSize / batchSize; batch++) {
         const std::vector<size_t> batchIndices = slicedIndices(indices, batch*batchSize, batchSize);
         Tensor batchInputs = retrieveBatchFromData(data, batchIndices);
 

@@ -65,7 +65,7 @@ void showModel(Model& model) {
 static dtype train(Model& model, Tensor& data, Tensor& labels, CrossEntropyLoss& loss, Adam& optim, size_t batchSize) {
     std::vector<size_t> indices = shuffledIndices(labels.length);
     dtype avgLoss = 0;
-    for (int batch = 0; batch < labels.length / batchSize; batch++) {
+    for (size_t batch = 0; batch < labels.length / batchSize; batch++) {
         std::vector<size_t> batchIndices = slicedIndices(indices, batch*batchSize, batchSize);
         Tensor batchInputs = retrieveBatchFromData(data, batchIndices);
         Tensor batchLabels = retrieveBatchFromLabels(labels, batchIndices); 
@@ -102,7 +102,7 @@ static dtype test(Model& model, Tensor& data, Tensor& labels, size_t batchSize) 
 
     int correct = 0;
     int total = 0;
-    for (int batch = 0; batch < labels.length / batchSize; batch++) {
+    for (size_t batch = 0; batch < labels.length / batchSize; batch++) {
         std::vector<size_t> batchIndices = slicedIndices(indices, batch*batchSize, batchSize);
         Tensor batchInputs = retrieveBatchFromData(data, batchIndices);
         Tensor batchLabels = retrieveBatchFromLabels(labels, batchIndices);
@@ -111,7 +111,7 @@ static dtype test(Model& model, Tensor& data, Tensor& labels, size_t batchSize) 
 
         const Tensor& predictions = model.forward(batchInputs).argmax(1);
 
-        for (int i = 0; i < predictions.length; i++) {
+        for (size_t i = 0; i < predictions.length; i++) {
             if (predictions.data[i] == batchLabels.data[i]) {
                 correct++;
             }

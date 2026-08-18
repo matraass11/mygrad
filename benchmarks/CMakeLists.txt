@@ -3,6 +3,7 @@
 # library never pay for it.
 add_executable(bench bench.cpp)
 target_link_libraries(bench PRIVATE mygrad)
+mygrad_set_warnings(bench)
 
 # Benchmarks are meaningless without optimizations whatever the enclosing build
 # type, so force -O3 rather than trusting CMAKE_BUILD_TYPE.

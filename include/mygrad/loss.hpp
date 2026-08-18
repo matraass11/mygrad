@@ -17,11 +17,11 @@ public:
     
 private:
 
-    const Tensor* labels = nullptr;
-    Tensor* logits = nullptr;
+    const Tensor* currentLabels = nullptr;
+    Tensor* currentLogits = nullptr;
     Tensor currentSoftmaxOutput;
 
-    void setInputPointers( Tensor* logits, const Tensor* labels ) { this->logits = logits, this->labels = labels; } 
+    void setInputPointers( Tensor* logits, const Tensor* labels ) { currentLogits = logits; currentLabels = labels; }
     inline void checkDimensions( Tensor& logits, const Tensor& labels );
 };
 
@@ -40,10 +40,10 @@ public:
 
 private:
 
-    const Tensor* labels = nullptr;
-    Tensor* outputs = nullptr;
-    
-    void setInputPointers( Tensor* outputs, const Tensor* labels ) { this->outputs = outputs, this->labels = labels; }
+    const Tensor* currentLabels = nullptr;
+    Tensor* currentOutputs = nullptr;
+
+    void setInputPointers( Tensor* outputs, const Tensor* labels ) { currentOutputs = outputs; currentLabels = labels; }
     inline void checkDimensions( Tensor& outputs, const Tensor& labels );
 };
 
@@ -60,9 +60,9 @@ private:
 
     dtype currentBeta = 0;
 
-    Tensor* distribution = nullptr;
+    Tensor* currentDistribution = nullptr;
 
-    void setInputPointers( Tensor* distribution ) { this->distribution = distribution; }
+    void setInputPointers( Tensor* distribution ) { currentDistribution = distribution; }
 };
 
 } // namespace mygrad

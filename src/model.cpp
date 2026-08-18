@@ -7,19 +7,19 @@
 
 namespace mygrad {
 
-const std::vector<Tensor*> Model::parametersOfLayers(LayersContainer& layers) {
+const std::vector<Tensor*> Model::parametersOfLayers(LayersContainer& layerContainer) {
     std::vector<Tensor*> parameterTensors;
-    for (size_t i = 0; i < layers.size(); i++) {
-        const std::vector<Tensor*>& parametersOfLayer = layers[i].parameterTensors();
+    for (size_t i = 0; i < layerContainer.size(); i++) {
+        const std::vector<Tensor*>& parametersOfLayer = layerContainer[i].parameterTensors();
         parameterTensors.insert(parameterTensors.end(), parametersOfLayer.begin(), parametersOfLayer.end());
     }
     return parameterTensors;
 }
 
-const std::vector<Tensor*> Model::nonParametersOfLayers(LayersContainer& layers) {
+const std::vector<Tensor*> Model::nonParametersOfLayers(LayersContainer& layerContainer) {
     std::vector<Tensor*> nonParameterTensors;
-    for (size_t i = 0; i < layers.size(); i++) {
-        const std::vector<Tensor*>& nonParametersOfLayer = layers[i].nonParameterTensors();
+    for (size_t i = 0; i < layerContainer.size(); i++) {
+        const std::vector<Tensor*>& nonParametersOfLayer = layerContainer[i].nonParameterTensors();
         nonParameterTensors.insert(nonParameterTensors.end(), nonParametersOfLayer.begin(), nonParametersOfLayer.end());
     }
     return nonParameterTensors;

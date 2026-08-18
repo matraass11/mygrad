@@ -27,7 +27,6 @@ int main(int argc, char* argv[]) {
 
     const size_t latent = 128;
     
-    const size_t pixelsInImage = 64 * 64 * 3;
     const size_t imageSizeBeforeLatent = 256*4*4;
 
     Model encoder {

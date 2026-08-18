@@ -9,6 +9,11 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include)
 # fetch-assets and friends, reachable from the example build trees too
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/assets.cmake)
 
+# mygrad_set_warnings(), reachable from the example build trees too: a CMake
+# function is global once defined, and this file is processed before the
+# examples declare their own targets.
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/warnings.cmake)
+
 add_library(mygrad STATIC
     src/conv2d.cpp
     src/helper.cpp
@@ -20,6 +25,8 @@ add_library(mygrad STATIC
     src/tensor.cpp
     src/threadPool.cpp
 )
+
+mygrad_set_warnings(mygrad)
 
 target_include_directories(mygrad PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
