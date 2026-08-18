@@ -45,15 +45,15 @@ dtype CrossEntropyLoss::operator()( Tensor& logits, const Tensor& labels ) {
 
 void CrossEntropyLoss::backward() {
     #ifndef NDEBUG
-        if (!(labels) or !(logits)) throw std::runtime_error("backward before forward impossible");
+        if (!(currentLabels) or !(currentLogits)) throw std::runtime_error("backward before forward impossible");
     #endif
     
-    for (size_t i=0; i < labels->length; i++) {
-        currentSoftmaxOutput.at({ i, static_cast<size_t>(labels->data[i]) }) -= 1; // substract the one hot encoded vector of labels
+    for (size_t i=0; i < currentLabels->length; i++) {
+        currentSoftmaxOutput.at({ i, static_cast<size_t>(currentLabels->data[i]) }) -= 1; // substract the one hot encoded vector of labels
     }
 
-    for (size_t i=0; i < logits->length; i++) {
-        logits->grads[i] += currentSoftmaxOutput.data[i] / static_cast<dtype>(logits->dimensions[0]);
+    for (size_t i=0; i < currentLogits->length; i++) {
+        currentLogits->grads[i] += currentSoftmaxOutput.data[i] / static_cast<dtype>(currentLogits->dimensions[0]);
     }
 
     setInputPointers( nullptr, nullptr );
@@ -87,14 +87,14 @@ dtype MSEloss::operator()( Tensor& outputs, const Tensor& labels ) {
 void MSEloss::backward() {
 
     #ifndef NDEBUG
-        if (!(labels) or !(outputs)) throw std::runtime_error("backward before forward impossible");
+        if (!(currentLabels) or !(currentOutputs)) throw std::runtime_error("backward before forward impossible");
     #endif
     
-    for (size_t i = 0; i < outputs->length; i++) {
-        dtype gradient = 2 * (outputs->data[i] - labels->data[i]);
-        if (reduction == "mean") gradient /= outputs->length;
-        else if (reduction == "sum") gradient /= outputs->dimensions[0];
-        outputs->grads[i] += gradient;
+    for (size_t i = 0; i < currentOutputs->length; i++) {
+        dtype gradient = 2 * (currentOutputs->data[i] - currentLabels->data[i]);
+        if (reduction == "mean") gradient /= currentOutputs->length;
+        else if (reduction == "sum") gradient /= currentOutputs->dimensions[0];
+        currentOutputs->grads[i] += gradient;
     }
 
     setInputPointers( nullptr, nullptr );
@@ -126,14 +126,14 @@ void KLdivWithStandardNormal::backward() {
         // only the pointer says whether a forward happened. beta is a legitimate
         // zero — weighting the divergence out of the loss — and testing it here
         // rejected that perfectly valid call.
-        if (!(distribution)) throw std::runtime_error("backward before forward impossible");
+        if (!(currentDistribution)) throw std::runtime_error("backward before forward impossible");
     #endif
 
-    const dtype divisor = static_cast<dtype>(distribution->dimensions[0]) / currentBeta;
-    for (size_t i = 0; i < distribution->length; i+=2) {
-        dtype mean = distribution->data[i], logvar = distribution->data[i + 1];
-        distribution->grads[i] += mean / divisor;
-        distribution->grads[i + 1] += (std::exp(logvar) - 1) / (2 * divisor);
+    const dtype divisor = static_cast<dtype>(currentDistribution->dimensions[0]) / currentBeta;
+    for (size_t i = 0; i < currentDistribution->length; i+=2) {
+        dtype mean = currentDistribution->data[i], logvar = currentDistribution->data[i + 1];
+        currentDistribution->grads[i] += mean / divisor;
+        currentDistribution->grads[i + 1] += (std::exp(logvar) - 1) / (2 * divisor);
     }
 
     setInputPointers( nullptr );

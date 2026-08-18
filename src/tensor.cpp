@@ -165,7 +165,7 @@ size_t Tensor::indicesToLocationIn1dArray(const TensorDims& indices) const noexc
 }
 
 TensorDims Tensor::locationIn1dArrayToIndices(size_t location) const {
-    if (location < 0 or location >= length) {
+    if (location >= length) {
         std::cerr << location << " - location\n";
         throw std::runtime_error("location to be converted to indices is out of range");
     }

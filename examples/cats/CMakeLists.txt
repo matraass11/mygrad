@@ -17,3 +17,9 @@ add_executable(cats
     src/processData.cpp
     src/modelRunner.cpp )
 target_link_libraries(cats PRIVATE mygrad)
+
+# stb is vendored third-party. SYSTEM keeps its eight -Wmissing-field-initializers
+# out of the way; without it they drown every warning this target is here to show.
+target_include_directories(cats SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/external)
+
+mygrad_set_warnings(cats)

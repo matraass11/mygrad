@@ -6,9 +6,9 @@
 #include "processData.hpp"
 
 #define STB_IMAGE_IMPLEMENTATION
-#include "../external/stb/image.h"
+#include <stb/image.h>
 #define STB_IMAGE_WRITE_IMPLEMENTATION
-#include "../external/stb/image_write.h"
+#include <stb/image_write.h>
 
 #include "mygrad/mygrad.hpp"
 
@@ -82,10 +82,10 @@ static Tensor tensorWithCatData(const std::vector<size_t>& indices) {
                 }
                 
         
-                for (size_t channel = 0; channel < channels; channel++) {
-                    for (size_t row = 0; row < rows; row++) {
-                        for (size_t col = 0; col < columns; col++) {
-                            size_t locInData = row*columns*channels + col*channels + channel;
+                for (size_t channel = 0; channel < expectedChannels; channel++) {
+                    for (size_t row = 0; row < expectedSize; row++) {
+                        for (size_t col = 0; col < expectedSize; col++) {
+                            size_t locInData = row*expectedSize*expectedChannels + col*expectedChannels + channel;
                             dataTensor.at({i, channel, row, col}) = data[locInData];
                         } 
                     }

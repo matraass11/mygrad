@@ -120,7 +120,7 @@ private:
 
 struct Reparameterize : Layer {
 
-    Reparameterize() : generator(std::random_device()()), currentEpsilons(Tensor::zeros({1})) {};
+    Reparameterize() : currentEpsilons(Tensor::zeros({1})), generator(std::random_device()()) {};
 
     // resets the epsilon stream. every forward draws fresh epsilons, so seeding
     // once at construction is not enough to make two forwards agree — this has

@@ -55,8 +55,8 @@ private:
         }
     };
 
-    const std::vector<Tensor*> parametersOfLayers(LayersContainer& layers);
-    const std::vector<Tensor*> nonParametersOfLayers(LayersContainer& layers);
+    const std::vector<Tensor*> parametersOfLayers(LayersContainer& layerContainer);
+    const std::vector<Tensor*> nonParametersOfLayers(LayersContainer& layerContainer);
 
 public:
 

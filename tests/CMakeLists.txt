@@ -19,6 +19,7 @@ add_executable(mygradTests
 )
 
 target_link_libraries(mygradTests PRIVATE mygrad Catch2::Catch2WithMain)
+mygrad_set_warnings(mygradTests)
 
 # Two ctest invocations of the same binary at different thread counts, per
 # ticket 003: the pool is sized once per process from MYGRAD_NUM_THREADS

@@ -17,3 +17,4 @@ add_executable(mnist
     src/processData.cpp
     src/modelRunner.cpp )
 target_link_libraries(mnist PRIVATE mygrad)
+mygrad_set_warnings(mnist)
