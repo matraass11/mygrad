@@ -1,6 +1,9 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <atomic>
 #include <cstdlib>
+#include <stdexcept>
+#include <string>
 
 #include "mygrad/threadPool.hpp"
 
@@ -21,4 +24,23 @@ TEST_CASE("the thread pool takes its size from MYGRAD_NUM_THREADS", "[threadPool
     else { // anything unusable, including unset, means automatic sizing
         REQUIRE(ThreadPool::size() >= 1);
     }
+}
+
+TEST_CASE("a throwing job is rethrown from waitUntilDone and does not poison the pool", "[threadPool]") {
+    ThreadPool::push([] { throw std::runtime_error("boom"); });
+    bool threw = false;
+    try {
+        ThreadPool::waitUntilDone();
+    } catch (const std::runtime_error& e) {
+        threw = true;
+        REQUIRE(std::string(e.what()) == "boom");
+    }
+    REQUIRE(threw);
+
+    // the pool stays usable, and a clean wait does not resurface the handled
+    // exception
+    std::atomic<int> ran = 0;
+    ThreadPool::push([&ran] { ran++; });
+    ThreadPool::waitUntilDone();
+    REQUIRE(ran == 1);
 }

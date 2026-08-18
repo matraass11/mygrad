@@ -38,9 +38,14 @@ ThreadPool::ThreadPool() :
     }
 
 ThreadPool::~ThreadPool() {
-    for (size_t i = 0; i < threads.size(); i++) {
+    // terminate is written under jobsMutex because the wait predicate reads it
+    // under that lock; writing it bare here races with a worker's read
+    {
+        std::lock_guard lock(jobsMutex);
         terminate = true;
         jobsAvailable.notify_all();
+    }
+    for (size_t i = 0; i < threads.size(); i++) {
         threads[i].join();
     }
 }
@@ -72,7 +77,14 @@ void ThreadPool::threadLoop() {
             job = pool.jobs.front();
             pool.jobs.pop();
         }
-        job();
+        try {
+            job();
+        } catch (...) {
+            std::lock_guard lock(pool.exceptionMutex);
+            if (!pool.firstException) {
+                pool.firstException = std::current_exception();
+            }
+        }
 
         if (--pool.jobsRemaining == 0) {
             std::unique_lock lock(pool.doneMutex);
@@ -87,6 +99,19 @@ void ThreadPool::waitUntilDone() {
     pool.allDone.wait(lock, [&pool] {
         return pool.jobsRemaining == 0;
     });
+
+    // all jobs are done here, so no worker will touch firstException again;
+    // clear it as it is rethrown so a handled exception does not resurface on
+    // the next wait
+    std::exception_ptr pendingException;
+    {
+        std::lock_guard exceptionLock(pool.exceptionMutex);
+        pendingException = pool.firstException;
+        pool.firstException = nullptr;
+    }
+    if (pendingException) {
+        std::rethrow_exception(pendingException);
+    }
 }
 
 } // namespace mygrad
