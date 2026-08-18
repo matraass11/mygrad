@@ -15,6 +15,7 @@ add_executable(mygradTests
     lossGradients.cpp
     modelGradients.cpp
     smallArray.cpp
+    tensor.cpp
     threadPool.cpp
 )
 
