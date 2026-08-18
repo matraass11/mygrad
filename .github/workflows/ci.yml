@@ -1,5 +1,6 @@
 # Builds the library, the gradient-check suite and both examples across
-# gcc/clang x Debug/Release, then runs the gradient checks.
+# gcc/clang x Debug/Release, then runs the gradient checks -- and runs the same
+# suite again under ASan+UBSan and under TSan.
 #
 # Deliberately hermetic: nothing here downloads a release asset or a dataset.
 # The gradient checks need neither, so a red badge means the code is broken
@@ -86,3 +87,64 @@ jobs:
           cmake -S . -B build-bench -DCMAKE_BUILD_TYPE=Release -DMYGRAD_BUILD_BENCHMARKS=ON -DMYGRAD_WARNINGS_AS_ERRORS=ON
           cmake --build build-bench --parallel 4
 
+  # The parallelism is hand-written -- a pool of raw std::threads, and per-row
+  # mutexes guarding the parameter gradients every sample contributes to. The
+  # matrix above only proves that produces the right numbers on this runner,
+  # this time. These two jobs are what actually reads the synchronisation.
+  #
+  # The gradient suite is the right body of work to point them at: it already
+  # runs at one thread and at auto (tests/CMakeLists.txt), and it already
+  # carries a wide-batch case built so several threads write the same weight
+  # row. Hermetic like the matrix -- no asset fetch, no example runs.
+  sanitizers:
+    name: ${{ matrix.sanitizer }} sanitizer
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # ASan and TSan cannot be combined in one binary, so this is two jobs
+        # rather than one. clang only: one compiler's runtime is enough to read
+        # the synchronisation, and it is the one the flags were verified on.
+        sanitizer: [address, thread]
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: report the compiler version
+        run: clang++ --version
+
+      # ubuntu-24.04 runs a kernel handing out 32 bits of mmap entropy, which
+      # is more than the sanitizer runtimes' shadow mapping allows for; without
+      # this they die at startup with "unexpected memory mapping".
+      - name: widen the sanitizers' address space
+        run: sudo sysctl -w vm.mmap_rnd_bits=28
+
+      # Debug on purpose, as in the matrix above: the `#ifndef NDEBUG` bounds
+      # and shape checks are compiled in there, and they are part of what a
+      # sanitized run should be exercising. MYGRAD_SANITIZER adds -O1 back on
+      # top (cmake/sanitizers.cmake).
+      - name: configure
+        env:
+          CC: clang
+          CXX: clang++
+        run: |
+          cmake -S . -B build-sanitizer \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DMYGRAD_BUILD_TESTS=ON \
+            -DMYGRAD_WARNINGS_AS_ERRORS=ON \
+            -DMYGRAD_SANITIZER=${{ matrix.sanitizer }}
+
+      - name: build
+        run: cmake --build build-sanitizer --parallel 4
+
+      # Both ctest cases run here. The one-thread case is not redundant under
+      # TSan -- the pool's threads exist either way -- but the auto-sized case
+      # is the one that overlaps the parameter-gradient writes, so
+      # MYGRAD_NUM_THREADS is left to tests/CMakeLists.txt and never set here.
+      #
+      # Neither runtime needs a flag to fail the job: TSan exits 66 once it has
+      # reported, and the UBSan half is built with -fno-sanitize-recover, so a
+      # finding aborts rather than printing and carrying on with exit 0.
+      - name: gradient checks under the sanitizer
+        run: ctest --test-dir build-sanitizer --output-on-failure

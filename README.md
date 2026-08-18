@@ -136,6 +136,13 @@ The suite is a **gradient check**: for every layer and loss, the analytic gradie
 
 A four-job matrix — gcc and clang, each in Debug and Release — builds the library, runs the gradient-check suite at both thread counts, and builds both examples. Every target compiles with `-Wall -Wextra -Wshadow`; CI adds `-Werror` (`-DMYGRAD_WARNINGS_AS_ERRORS=ON`), which the default build leaves off so a newer compiler than this was written against can't fail a consumer's build on a new warning. A second workflow runs the examples end to end on a schedule, regenerating the MNIST accuracy figure and the cat images so a silent regression can't hide behind a green exit code.
 
+Two further jobs rebuild the suite under sanitizers and run it again: one under AddressSanitizer with UndefinedBehaviorSanitizer, one under ThreadSanitizer. They are what reads the hand-written synchronisation — the thread pool and the per-row mutexes guarding the parameter gradients — rather than only checking that it produced the right numbers on that run. Both are reproducible locally through a single flag:
+
+```bash
+cmake -S . -B build-tsan -DCMAKE_BUILD_TYPE=Debug -DMYGRAD_BUILD_TESTS=ON -DMYGRAD_SANITIZER=thread
+cmake --build build-tsan && ctest --test-dir build-tsan --output-on-failure
+```
+
 ## License
 
 [MIT](LICENSE)

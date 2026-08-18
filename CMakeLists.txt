@@ -14,6 +14,10 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/assets.cmake)
 # examples declare their own targets.
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/warnings.cmake)
 
+# MYGRAD_SANITIZER, an address/undefined or thread build of everything below
+# this directory.
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/sanitizers.cmake)
+
 add_library(mygrad STATIC
     src/conv2d.cpp
     src/helper.cpp
