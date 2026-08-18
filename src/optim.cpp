@@ -1,5 +1,8 @@
 #include <iostream>
 #include <cmath>
+#include <fstream>
+#include <filesystem>
+#include <stdexcept>
 #include "mygrad/optim.hpp"
 #include "mygrad/threadPool.hpp"
 
@@ -42,6 +45,60 @@ void Adam::step() {
         });
     }
     ThreadPool::waitUntilDone();
+}
+
+void Adam::save(const std::string& filename) const {
+    std::ofstream file(filename, std::ios::binary);
+    if (!file.is_open()) throw std::runtime_error("failed to open file " + filename);
+
+    file.write(reinterpret_cast<const char*>(&stepsMade), sizeof(stepsMade));
+    const dtype hyperparameters[5] = {learningRate, beta1, beta2, epsilon, weightDecay};
+    file.write(reinterpret_cast<const char*>(hyperparameters), sizeof(hyperparameters));
+
+    for (const dataAndGrads& param : paramsAndGrads) {
+        file.write(reinterpret_cast<const char*>(&param.gradRunAvg), sizeof(dtype));
+        file.write(reinterpret_cast<const char*>(&param.gradSqRunAvg), sizeof(dtype));
+    }
+}
+
+size_t Adam::checkpointSize() const {
+    return sizeof(stepsMade) + 5 * sizeof(dtype) + 2 * paramsAndGrads.size() * sizeof(dtype);
+}
+
+void Adam::load(const std::string& filename) {
+    // the state carries no parameter count, so the file size is the only thing
+    // that can catch moments belonging to some other architecture
+    std::error_code errorCode;
+    const std::uintmax_t sizeOnDisk = std::filesystem::file_size(filename, errorCode);
+    if (errorCode) throw std::runtime_error("failed to read the size of file " + filename);
+
+    const size_t expectedSize = checkpointSize();
+    if (sizeOnDisk != expectedSize) {
+        std::cout << "this optimizer wants " << expectedSize << " bytes, " << filename << " holds " << sizeOnDisk << "\n";
+        throw std::runtime_error("optimizer state does not fit this model");
+    }
+
+    std::ifstream file(filename, std::ios::binary);
+    if (!file.is_open()) throw std::runtime_error("failed to open file " + filename);
+
+    int savedSteps = 0;
+    file.read(reinterpret_cast<char*>(&savedSteps), sizeof(savedSteps));
+    dtype savedHyperparameters[5];
+    file.read(reinterpret_cast<char*>(savedHyperparameters), sizeof(savedHyperparameters));
+
+    if (savedHyperparameters[1] != beta1 || savedHyperparameters[2] != beta2 ||
+        savedHyperparameters[3] != epsilon || savedHyperparameters[4] != weightDecay) {
+        throw std::runtime_error("optimizer state was saved with different hyperparameters");
+    }
+
+    stepsMade = savedSteps;
+    learningRate = savedHyperparameters[0];
+
+    for (dataAndGrads& param : paramsAndGrads) {
+        file.read(reinterpret_cast<char*>(&param.gradRunAvg), sizeof(dtype));
+        file.read(reinterpret_cast<char*>(&param.gradSqRunAvg), sizeof(dtype));
+    }
+    if (!file) throw std::runtime_error("failed to read all of file " + filename);
 }
 
 } // namespace mygrad

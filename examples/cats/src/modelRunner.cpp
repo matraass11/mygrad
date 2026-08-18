@@ -1,4 +1,5 @@
 #include <iostream>
+#include <fstream>
 #include <filesystem>
 
 #include "modelRunner.hpp"
@@ -43,7 +44,26 @@ void trainModel( Model& encoder, Model& decoder, Dataset& dataset ) {
     dtype lowestEvalLoss = 999999;
     size_t epochsWithoutImprovement = 0;
 
-    for (size_t epoch = 20; epoch < epochs; epoch++) {
+    // checkpoint paths live beside the per-epoch model files; the loop saves
+    // all three after every completed epoch, so a killed run resumes from the
+    // last clean epoch with its optimizer moments intact
+    const std::string optimizerStatePath = "../optimizer_state.bin";
+    const std::string trainingStatePath = "../training_state.txt";
+
+    size_t startEpoch = 20;
+    if (std::filesystem::exists(optimizerStatePath) && std::filesystem::exists(trainingStatePath)) {
+        encoder.load("../encoder.model");
+        decoder.load("../decoder.model");
+        optim.load(optimizerStatePath);
+
+        std::ifstream state(trainingStatePath);
+        if (!state.is_open()) throw std::runtime_error("failed to open file " + trainingStatePath);
+        state >> startEpoch >> lowestEvalLoss >> epochsWithoutImprovement;
+        startEpoch++; // resume from the epoch after the last completed one
+        std::cout << "resuming from epoch " << startEpoch << "\n";
+    }
+
+    for (size_t epoch = startEpoch; epoch < epochs; epoch++) {
 
         if (epochsWithoutImprovement > trainingPatience) break;
 
@@ -61,6 +81,11 @@ void trainModel( Model& encoder, Model& decoder, Dataset& dataset ) {
         std::cout << "epoch " << epoch << " completed. evaluation loss: " << msevalue + kldivvalue << ", (mse - " << msevalue <<  ", kldiv - " << kldivvalue << ")\n";
         encoder.save("../encoder.model");
         decoder.save("../decoder.model");
+        optim.save(optimizerStatePath);
+
+        std::ofstream state(trainingStatePath, std::ios::trunc);
+        if (!state.is_open()) throw std::runtime_error("failed to open file " + trainingStatePath);
+        state << epoch << " " << lowestEvalLoss << " " << epochsWithoutImprovement << "\n";
     }
 
     std::cout << "training finished.\n";

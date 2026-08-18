@@ -1,6 +1,7 @@
 #pragma once
 
 #include <vector>
+#include <string>
 #include <cmath>
 
 #include "tensor.hpp"
@@ -13,11 +14,17 @@ public:
 
     Adam(const std::vector<Tensor*>& parameters, dtype learningRate = 0.001, 
          dtype beta1 = 0.9, dtype beta2 = 0.999, 
-         dtype epsilon = std::exp(-8), dtype weightDecay = 0);
+         dtype epsilon = 1e-8, dtype weightDecay = 0);
 
 
     void step();
-    
+
+    // persists the optimizer's running state (moments, step count, learning rate)
+    // so a training run can be stopped and resumed without resetting the moments
+    void save(const std::string& filename) const;
+    void load(const std::string& filename);
+    size_t checkpointSize() const; // bytes save writes and load demands
+
     dtype learningRate;
 
 private:
