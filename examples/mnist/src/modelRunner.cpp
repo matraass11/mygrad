@@ -14,8 +14,8 @@ static dtype test(Model& model, Tensor& data, Tensor& labels, size_t batchSize);
 void trainModel(Model& model) {
     std::filesystem::path path = std::filesystem::current_path();
 
-    Tensor images = loadMnistImages(path /"../dataset/train-images-ubyte");
-    Tensor labels = loadMnistLabels(path /"../dataset/train-labels-ubyte");
+    Tensor images = loadMnistImages((path / "../dataset/train-images-ubyte").string());
+    Tensor labels = loadMnistLabels((path / "../dataset/train-labels-ubyte").string());
     Tensor standartizedImages = standartize(images);
 
     CrossEntropyLoss loss;
@@ -28,8 +28,8 @@ void trainModel(Model& model) {
 void testModel(Model& model) {
     std::filesystem::path path = std::filesystem::current_path();
 
-    Tensor testImages = loadMnistImages(path / "../dataset/test-images-ubyte");
-    Tensor testLabels = loadMnistLabels(path / "../dataset/test-labels-ubyte");
+    Tensor testImages = loadMnistImages((path / "../dataset/test-images-ubyte").string());
+    Tensor testLabels = loadMnistLabels((path / "../dataset/test-labels-ubyte").string());
     Tensor standartizedTestImages = standartize(testImages);
 
     // 1000 divides the 10000 test images exactly; the loop drops the remainder
@@ -41,8 +41,8 @@ void testModel(Model& model) {
 void showModel(Model& model) {
     std::filesystem::path path = std::filesystem::current_path();
 
-    Tensor testImages = loadMnistImages(path / "../dataset/test-images-ubyte");
-    Tensor testLabels = loadMnistLabels(path / "../dataset/test-labels-ubyte");
+    Tensor testImages = loadMnistImages((path / "../dataset/test-images-ubyte").string());
+    Tensor testLabels = loadMnistLabels((path / "../dataset/test-labels-ubyte").string());
     Tensor standartizedTestImages = standartize(testImages);
 
     std::cout << "choosing random images from test set...\n";

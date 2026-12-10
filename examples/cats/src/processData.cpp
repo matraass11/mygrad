@@ -2,6 +2,7 @@
 #include <stdexcept>
 #include <string>
 #include <cmath>
+#include <cstring>
 
 #include "processData.hpp"
 
@@ -61,7 +62,7 @@ static Tensor tensorWithCatData(const std::vector<size_t>& indices) {
     const size_t expectedSize = 64, expectedChannels = 3;
     Tensor dataTensor = Tensor::zeros( {indices.size(), expectedChannels, expectedSize, expectedSize});
 
-    const std::string pathToDir = std::filesystem::current_path() / "../catsData/Data/"; 
+    const std::string pathToDir = (std::filesystem::current_path() / "../catsData/Data/").string();
 
     const size_t threads_n = ThreadPool::size();
     const size_t chunkSize = std::ceil(indices.size() / (double) threads_n);

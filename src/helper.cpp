@@ -5,6 +5,8 @@
 #include <exception>
 #include <stdexcept>
 #include <cmath>
+#include <cstring>
+#include <numeric>
 
 #include "mygrad/helper.hpp"
 #include "mygrad/types.hpp"

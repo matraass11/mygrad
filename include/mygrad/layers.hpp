@@ -42,7 +42,7 @@ struct ReLU : Layer {
     std::vector<Tensor*> nonParameterTensors() override { return { &outputTensor }; }
 
 private:
-    inline void manageDimensions( const Tensor& inputTensor ) override;
+    void manageDimensions( const Tensor& inputTensor ) override;
 
 };
 
@@ -57,7 +57,7 @@ struct Sigmoid : Layer {
     std::vector<Tensor*> nonParameterTensors() override { return { &outputTensor }; }
 
 private:
-    inline void manageDimensions( const Tensor& inputTensor ) override;
+    void manageDimensions( const Tensor& inputTensor ) override;
 
 };
 
@@ -77,7 +77,7 @@ struct Reshape : Layer {
     
 private:
 
-    inline void manageDimensions( const Tensor& inputTensor ) override;
+    void manageDimensions( const Tensor& inputTensor ) override;
 };
 
 
@@ -94,7 +94,7 @@ struct Upsample : Layer {
     
 private:
 
-    inline void manageDimensions( const Tensor& inputTensor ) override;
+    void manageDimensions( const Tensor& inputTensor ) override;
 };
 
 
@@ -114,7 +114,7 @@ private:
     dtype pool(size_t pictureIndex, size_t filterIndex, size_t inputRow, size_t inputCol) const;
     void poolBackward(size_t pictureIndex, size_t channelIndex, size_t inputRow, size_t inputCol, dtype gradPassedDown);
 
-    inline void manageDimensions( const Tensor& inputTensor ) override;
+    void manageDimensions( const Tensor& inputTensor ) override;
 };
 
 
@@ -138,7 +138,7 @@ private:
     std::mt19937 generator;
     std::normal_distribution<dtype> normDist {0, 1};
 
-    inline void manageDimensions( const Tensor& inputTensor ) override;
+    void manageDimensions( const Tensor& inputTensor ) override;
 };
 
 

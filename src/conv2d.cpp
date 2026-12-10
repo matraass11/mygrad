@@ -1,3 +1,7 @@
+#include <algorithm>
+#include <cmath>
+#include <numeric>
+
 #include "mygrad/conv2d.hpp"
 #include "mygrad/helper.hpp"
 #include "mygrad/threadPool.hpp"

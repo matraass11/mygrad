@@ -31,7 +31,7 @@ private:
     constexpr size_t convolvedSize( size_t size ) noexcept { return (size + 2*paddingSize - kernelSize)/stride + 1; } 
     void convolveBackward(size_t pictureIndex, size_t filterIndex, int inputRow, int inputCol, dtype gradPassedDown);
 
-    inline void manageDimensions( const Tensor& inputTensor ) override;
+    void manageDimensions( const Tensor& inputTensor ) override;
 };
 
 } // namespace mygrad
