@@ -33,12 +33,12 @@ int main(int argc, char* argv[]) {
 
     if (mode == "train") {
         trainModel(model);
-        model.save(std::filesystem::current_path() / "../model");
+        model.save((std::filesystem::current_path() / "../model").string());
     } else if (mode == "test") {
-        model.load(std::filesystem::current_path() / "../model");
+        model.load((std::filesystem::current_path() / "../model").string());
         testModel(model);
     } else if (mode == "show") {
-        model.load(std::filesystem::current_path() / "../model");
+        model.load((std::filesystem::current_path() / "../model").string());
         showModel(model);
     } else {
         std::cerr << "Invalid mode: " << mode << "\n";

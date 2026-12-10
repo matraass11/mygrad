@@ -87,6 +87,31 @@ jobs:
           cmake -S . -B build-bench -DCMAKE_BUILD_TYPE=Release -DMYGRAD_BUILD_BENCHMARKS=ON -DMYGRAD_WARNINGS_AS_ERRORS=ON
           cmake --build build-bench --parallel 4
 
+  windows:
+    name: msvc Release
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: build the library and the tests
+        run: |
+          cmake -S . -B build -DMYGRAD_BUILD_TESTS=ON
+          cmake --build build --config Release --parallel 4
+
+      - name: gradient checks
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      # The recipe in the example READMEs, run from a Visual Studio prompt.
+      - name: build both examples
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          for %%e in (mnist cats) do (
+            cmake -S examples/%%e -B examples/%%e/build -DCMAKE_BUILD_TYPE=Release -G "NMake Makefiles" || exit /b 1
+            cmake --build examples/%%e/build || exit /b 1
+          )
+
   # The parallelism is hand-written -- a pool of raw std::threads, and per-row
   # mutexes guarding the parameter gradients every sample contributes to. The
   # matrix above only proves that produces the right numbers on this runner,

@@ -27,7 +27,7 @@ a fresh clone carries neither the trained weights nor the dataset — both live 
 cmake --build build --target fetch-mnist
 ```
 
-that is `fetch-mnist-model` (6 MB, needed by `test` and `show`) and `fetch-mnist-dataset` (55 MB, needed by everything) together; run either on its own if you only want one. `train` needs both.
+that is `fetch-mnist-model` (1.4 MB, needed by `test` and `show`) and `fetch-mnist-dataset` (55 MB, needed by everything) together; run either on its own if you only want one. `train` needs both.
 
 # to run:
 

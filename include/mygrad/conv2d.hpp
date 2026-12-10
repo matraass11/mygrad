@@ -37,7 +37,7 @@ private:
     void convolveBackward(size_t pictureIndex, size_t filterIndex, int inputRow, int inputCol, dtype gradPassedDown);
     dtype convolve(size_t pictureIndex, size_t outChannel, int inputRow, int inputCol) const;
 
-    inline void manageDimensions( const Tensor& inputTensor ) override;
+    void manageDimensions( const Tensor& inputTensor ) override;
 };
 
 } // namespace mygrad
