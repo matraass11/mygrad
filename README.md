@@ -12,7 +12,7 @@ A neural network library written from scratch in C++20, against the standard lib
 The fastest route from a fresh clone to a result that runs — a pretrained 14 MB decoder, five generated cat images, no dataset:
 
 ```bash
-git clone git@github.com:matraass11/mygrad.git
+git clone https://github.com/matraass11/mygrad.git
 cd mygrad
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
@@ -31,7 +31,7 @@ cmake --build . --target fetch-cats-decoder   # 14 MB — the only download
 
 mygrad is a neural network library written from scratch. The tensor, the backprop, the parallelism and the training loop are all implemented here, not imported — the point is the machinery. Two end-to-end examples exercise the whole stack:
 
-- **MNIST** — a three-layer perceptron (784 → 100 → ReLU → 100 → ReLU → 10) trained with Adam, reaching **96.34%** test accuracy after a single epoch.
+- **MNIST** — a three-layer perceptron (784 → 100 → ReLU → 100 → ReLU → 10) trained with Adam, reaching about **96%** test accuracy after a single epoch.
 - **Cats** — a convolutional variational autoencoder (a hand-wired encoder/decoder pair) that generates 64×64 cat images.
 
 The library depends on nothing beyond the C++ standard library. Catch2 is a test-only dependency, fetched at configure time when the test build is enabled and never linked into the library.
