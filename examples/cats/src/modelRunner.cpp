@@ -50,7 +50,7 @@ void trainModel( Model& encoder, Model& decoder, Dataset& dataset ) {
     const std::string optimizerStatePath = "../optimizer_state.bin";
     const std::string trainingStatePath = "../training_state.txt";
 
-    size_t startEpoch = 20;
+    size_t startEpoch = 0; // from 0, so the KL weight (epoch / 20, capped at 1) warms up as written
     if (std::filesystem::exists(optimizerStatePath) && std::filesystem::exists(trainingStatePath)) {
         encoder.load("../encoder.model");
         decoder.load("../decoder.model");
