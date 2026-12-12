@@ -34,7 +34,86 @@ mygrad is a neural network library written from scratch. The tensor, the backpro
 - **MNIST** — a three-layer perceptron (784 → 100 → ReLU → 100 → ReLU → 10) trained with Adam, reaching about **96%** test accuracy after a single epoch.
 - **Cats** — a convolutional variational autoencoder (a hand-wired encoder/decoder pair) that generates 64×64 cat images.
 
-The library depends on nothing beyond the C++ standard library. Catch2 is a test-only dependency, fetched at configure time when the test build is enabled and never linked into the library.
+The library depends on nothing beyond the C++ standard library. Catch2 is a test-only dependency, fetched at configure time when the test build is enabled and never linked into the library. The cats example vendors [stb](https://github.com/nothings/stb) to read and write PNGs; the library itself does not use it.
+
+### Using the library
+
+A project pulls mygrad in from source, the same way both examples do:
+
+```cmake
+add_subdirectory(path/to/mygrad mygrad_build EXCLUDE_FROM_ALL)
+target_link_libraries(yourTarget PRIVATE mygrad)
+```
+
+A model is a list of layers, and a training step is forward, loss, backward, step:
+
+```cpp
+#include "mygrad/mygrad.hpp"
+using namespace mygrad;
+
+Model model(
+    LinearLayer(784, 100), ReLU(),
+    LinearLayer(100, 100), ReLU(),
+    LinearLayer(100, 10)
+);
+CrossEntropyLoss loss;
+Adam optim(model.parameters, 0.001);
+
+Tensor images = Tensor::zeros({64, 784});   // a batch: one flattened image per row
+Tensor labels = Tensor::zeros({64});        // one class index per image
+
+// one training step
+Tensor& logits = model.forward(images);
+dtype batchLoss = loss(logits, labels);
+loss.backward();     // seeds the gradient at the logits
+model.backward();    // walks the layers in reverse
+optim.step();
+model.zeroGrad();    // backward accumulates into grads: clear them before the next batch
+
+// inference: the predicted class of each row
+Tensor predictions = model.forward(images).argmax(1);
+
+model.save("classifier.model");
+```
+
+`model.parameters` lists every trainable tensor, and `Adam` updates them in place. `forward` returns a reference to the last layer's output, which the model owns and overwrites on the next call. `backward` is valid only directly after the forward it belongs to — [Architecture](#architecture) explains why.
+
+The building blocks:
+
+| | |
+| --- | --- |
+| layers | `LinearLayer(in, out)`, `Conv2d(inChannels, outChannels, kernelSize, stride, padding)`, `MaxPool2d(kernelSize)`, `Upsample(factor)`, `Reshape(dims, freeDimension)`, `ReLU()`, `Sigmoid()`, `Reparameterize()` |
+| losses | `CrossEntropyLoss`, `MSEloss("sum" or "mean")`, `KLdivWithStandardNormal` |
+| optimiser | `Adam(parameters, learningRate, beta1, beta2, epsilon, weightDecay)` |
+| tensors | `Tensor::zeros(dims)`, `Tensor(values, dims)`, element access with `at({i, j})`, raw buffers `data` and `grads` |
+
+The full MNIST loop, with shuffling and batching, is in [examples/mnist/src/modelRunner.cpp](examples/mnist/src/modelRunner.cpp). The VAE, which wires two models and two losses together by hand, is in [examples/cats/src/modelRunner.cpp](examples/cats/src/modelRunner.cpp).
+
+## Examples
+
+Each example builds from its own directory and pulls the library in via `add_subdirectory`. Each has its own README with the architecture, the training setup and every mode: [MNIST](examples/mnist/README.md), [cats](examples/cats/README.md).
+
+### MNIST — `examples/mnist`
+
+Three-layer perceptron, Adam at `lr=0.001`, batch 64:
+
+```bash
+cd examples/mnist && cmake . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build
+cd build
+cmake --build . --target fetch-mnist   # classifier weights + dataset
+./mnist train                          # then test, or show
+```
+
+### Cats — `examples/cats`
+
+Convolutional VAE, encoder and decoder as two separate models with the reparameterization wired by hand between them. `generate` is the headline demo; `train` and `reconstruct` need the Kaggle cat dataset.
+
+```bash
+cd examples/cats && cmake . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build
+cd build
+cmake --build . --target fetch-cats   # encoder + decoder
+./cats generate 5                     # or reconstruct, or train
+```
 
 ## Architecture
 
@@ -74,25 +153,6 @@ ctest --test-dir build --output-on-failure
 ```
 
 The suite is a **gradient check**: for every layer and loss, the analytic gradients from `backward` are compared against a central-difference approximation. It runs twice — once at one thread and once at `hardware_concurrency()` — so the parallel gradient accumulation is exercised, not just the sequential path.
-
-## Examples
-
-Each example builds from its own directory and pulls the library in via `add_subdirectory`.
-
-### MNIST — `examples/mnist`
-
-Three-layer perceptron, Adam at `lr=0.001`, batch 64:
-
-```bash
-cd examples/mnist && cmake . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build
-cd build
-cmake --build . --target fetch-mnist   # classifier weights + dataset
-./mnist train                          # then test, or show
-```
-
-### Cats — `examples/cats`
-
-Convolutional VAE, encoder and decoder as two separate models with the reparameterization wired by hand between them. `generate` is the headline demo; `train` and `reconstruct` need the Kaggle cat dataset.
 
 ## CI
 
